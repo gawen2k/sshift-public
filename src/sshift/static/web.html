@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en" data-i18n-title="title.web">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SSHIFT · SSH File Explorer</title>
+  <meta name="theme-color" content="#f8f9fb">
+  <link rel="icon" type="image/png" href="/static/ssh_pavicon.png">
+  <link rel="apple-touch-icon" href="/static/ssh_pavicon.png">
+  <link rel="manifest" href="/static/site.webmanifest">
+  <link rel="stylesheet" href="/static/web.css">
+  <link rel="stylesheet" href="/static/metrics.css">
+  <link rel="stylesheet" href="/static/text-editor.css">
+  <link rel="stylesheet" href="/static/vendor/xterm/xterm.css">
+  <link rel="stylesheet" href="/static/terminal.css">
+  <script defer src="/static/i18n.js"></script>
+  <script defer src="/static/text-editor.js"></script>
+  <script defer src="/static/file-management.js"></script>
+  <script defer src="/static/file-selection.js"></script>
+  <script defer src="/static/connection-activity.js"></script>
+  <script defer src="/static/server-file.js"></script>
+  <script defer src="/static/folder-tree-state.js"></script>
+  <script defer src="/static/metrics.js"></script>
+  <script defer src="/static/vendor/xterm/xterm.js"></script>
+  <script defer src="/static/vendor/xterm/addon-fit.js"></script>
+  <script defer src="/static/terminal.js"></script>
+  <script defer src="/static/web.js"></script>
+</head>
+<body>
+<details id="app-header" class="app-header" open>
+<summary id="toggle-titlebar" aria-controls="app-titlebar" aria-expanded="true" aria-label="Collapse header" title="Collapse header"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg></summary>
+<header id="app-titlebar" class="app-titlebar">
+  <a class="brand" href="/" aria-label="SSHIFT Home"><img class="brand-mark" src="/static/ssh_pavicon.png" alt="" width="28" height="28"><span>SSHIFT</span></a>
+  <span class="app-caption" data-i18n="web.caption">SSH File Explorer</span>
+  <span class="identity" id="identity" data-i18n="web.identity.default">Sign in with email</span>
+  <div id="language-switcher" class="lang-switcher" role="group" aria-label="Language" data-i18n-aria-label="lang.label">
+    <button type="button" class="lang-btn active" data-lang-option="en" aria-pressed="true">EN</button>
+    <button type="button" class="lang-btn" data-lang-option="ko" aria-pressed="false">한국어</button>
+  </div>
+  <button id="account-button" class="quiet-button icon-button" type="button" aria-label="Settings" title="Settings" data-i18n-aria-label="common.settings" data-i18n-title="common.settings" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 3-.5 2.2-1.8 1L4.5 6 3 8.6l1.7 1.5v2L3 13.6 4.5 16l2.2-.2 1.8 1L9 19h3l.5-2.2 1.8-1 2.2.2 1.5-2.4-1.7-1.5v-2L18 8.6 16.5 6l-2.2.2-1.8-1L12 3Z" transform="translate(1.5 1)"/><circle cx="12" cy="12" r="3"/></svg></button>
+</header>
+</details>
+<p id="notice" class="web-notice" role="status" aria-live="polite" hidden></p>
+<main>
+<div id="welcome" class="welcome">
+  <img class="welcome-logo" src="/static/ssh_logo.png" alt="SSHIFT" width="112" height="112">
+  <div><span class="eyebrow">YOUR REMOTE WORKSPACE</span><h1><span data-i18n="web.welcome.line1">Your server files,</span><br><span data-i18n="web.welcome.line2">in a familiar explorer.</span></h1><p data-i18n="web.welcome.desc">Inspect servers and storage at a glance.</p></div>
+</div>
+  <section id="auth-panel" class="web-card narrow" aria-labelledby="auth-title">
+    <h2 id="auth-title" data-i18n="auth.title">Email Verification</h2><p class="help" data-i18n="auth.help">Sign in with a 6-digit one-time code, no password needed.</p>
+    <form id="email-form" class="web-form">
+      <label><span data-i18n="auth.purpose">Action</span><select id="purpose"><option value="login" data-i18n="auth.purpose.login">Sign in</option><option value="signup" data-i18n="auth.purpose.signup">Create account</option></select></label>
+      <label><span data-i18n="auth.email">Email</span><input id="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required></label>
+      <label class="remember-account"><input id="remember-account" type="checkbox"><span data-i18n="auth.remember">Remember account</span></label>
+      <button type="submit" data-i18n="auth.send">Send verification code</button>
+    </form>
+    <form id="code-form" class="web-form" hidden>
+      <label><span data-i18n="auth.code">Verification code</span><input id="code" type="text" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" required></label>
+      <p class="help" data-i18n="auth.code.help">Valid for 5 minutes. Wait 60 seconds before requesting a new code.</p>
+      <button type="submit" data-i18n="auth.verify">Verify &amp; Continue</button>
+    </form>
+    <button id="guest-local-site" class="secondary" type="button" data-i18n="auth.guest">Create server file without an account</button>
+  </section>
+
+<div id="workspace" class="explorer-shell" hidden>
+  <aside class="explorer-sidebar" aria-label="Explorer menu">
+    <div class="sidebar-section"><nav id="server-nav" aria-label="Registered servers"></nav></div>
+    <div class="sidebar-section" id="folder-tree-section" hidden><div id="folder-tree" class="folder-tree" role="tree" aria-label="Storage and folders"></div></div>
+    <div class="sidebar-foot"><span class="status-dot" aria-hidden="true"></span><span data-i18n="browser.badge">Browse · Download</span></div>
+  </aside>
+  <div id="pane-resize" class="pane-resize" role="separator" aria-orientation="vertical" aria-label="Resize folder and file panes" aria-valuemin="168" aria-valuemax="480" tabindex="0"></div>
+  <div class="explorer-main">
+    <section id="sites-panel" class="servers-view" aria-labelledby="sites-title">
+      <div class="view-heading"><div><p class="eyebrow">WORKSPACE</p><h1 id="sites-title" data-i18n="web.sites.title">My Servers</h1><p class="help" data-i18n="web.sites.help">Select a server to browse its folders and storage.</p></div><button id="new-site" class="primary-button" type="button" data-i18n="web.sites.add">+ Add Server</button></div>
+      <div id="vault-controls" hidden>
+        <form id="vault-open-form" class="web-form" autocomplete="off">
+          <label><span data-i18n="web.vault.file">Server config file</span><input id="vault-file" type="file" accept=".sshift,application/json" required></label>
+          <label><span data-i18n="web.vault.password">File unlock passphrase</span><input id="vault-password" type="password" minlength="8" maxlength="1024" autocomplete="off" required></label>
+          <button type="submit" data-i18n="web.vault.open">Unlock File</button>
+        </form>
+      </div>
+      <p id="sites-empty" class="empty-state" hidden data-i18n="web.sites.empty">No servers registered yet. Add a server to start browsing right away.</p>
+      <div id="sites-list" class="site-grid"></div>
+    </section>
+    <section id="file-panel" class="files-view" hidden aria-label="SSH File Explorer">
+      <div class="file-toolbar">
+      <div class="address-bar">
+        <button id="open-folder-tree" class="icon-button folder-tree-toggle" type="button" aria-label="Open folder tree" title="Open folder tree" aria-haspopup="dialog" aria-expanded="false" aria-controls="folder-picker" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5v14M4 8h5M4 16h5"/><path d="M10 5h3l1 2h6v4H10ZM10 13h3l1 2h6v4H10Z"/></svg></button>
+        <div class="navigation-buttons"><button id="back-folder" type="button" aria-label="Back" title="Back" disabled>←</button><button id="forward-folder" type="button" aria-label="Forward" title="Forward" disabled>→</button><button id="up-folder" type="button" aria-label="Up one level" title="Up one level" disabled>↑</button><button id="refresh-files" type="button" aria-label="Refresh folder" title="Refresh folder">↻</button></div>
+        <form id="path-form" class="path-box"><input id="path-input" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" enterkeyhint="go" aria-label="Current path" placeholder="/"></form>
+      </div>
+      <div class="command-bar">
+        <div class="filter-controls">
+        <button id="open-metrics" class="icon-button" type="button" aria-label="Server Resources" title="Server Resources" data-i18n-aria-label="metrics.title" data-i18n-title="metrics.title" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V10M10 19V5M16 19v-7M22 19H2"/></svg></button>
+        <button id="open-terminal" class="icon-button" type="button" aria-label="Web Terminal" title="Web Terminal" data-i18n-aria-label="terminal.title" data-i18n-title="terminal.title" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12 15h5"/></svg></button>
+        <div class="combo" id="file-sort-combo">
+          <button id="file-sort-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="file-sort-menu"><span id="file-sort-label" data-i18n="browser.sort.name">Name</span> <span id="file-sort-arrow" aria-hidden="true">↑</span></button>
+          <div id="file-sort-menu" class="combo-menu" role="dialog" aria-label="Sort options" hidden>
+            <div role="listbox" aria-label="Sort by">
+            <button id="sort-name" type="button" role="option" data-i18n="browser.sort.name">Name</button>
+            <button id="sort-size" type="button" role="option" data-i18n="browser.sort.size">Size</button>
+            <button id="sort-mtime" type="button" role="option" data-i18n="browser.sort.modified">Modified</button>
+            <button id="sort-kind" type="button" role="option" data-i18n="browser.sort.kind">Type</button>
+            </div>
+            <hr class="combo-divider">
+            <div class="sort-directions" role="group" aria-label="Sort direction">
+              <label><input id="sort-ascending" type="checkbox" checked><span data-i18n="web.sort.asc">Ascending</span></label>
+              <label><input id="sort-descending" type="checkbox"><span data-i18n="web.sort.desc">Descending</span></label>
+            </div>
+          </div>
+        </div>
+        <input id="file-sort" type="hidden" value="name">
+        <div class="combo" id="view-combo">
+          <button id="view-button" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="view-menu" data-i18n="web.view.details">Details</button>
+          <div id="view-menu" class="combo-menu" role="listbox" hidden>
+            <button id="view-details" type="button" role="option" data-i18n="web.view.details">Details</button>
+            <button id="view-grid" type="button" role="option" data-i18n="web.view.grid">Icons</button>
+            <button id="view-list" type="button" role="option" data-i18n="web.view.list">List</button>
+          </div>
+        </div>
+        </div>
+        <div class="search-slot"><div id="search-box" class="search-box" data-expanded="false">
+          <button id="search-toggle" class="icon-button" type="button" aria-label="Search current folder" title="Search current folder" data-i18n-aria-label="web.search.placeholder" data-i18n-title="web.search.placeholder" aria-expanded="false" aria-controls="file-search"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
+          <input id="file-search" type="search" placeholder="Search current folder" data-i18n-placeholder="web.search.placeholder" aria-label="Search current folder by name" autocomplete="off" enterkeyhint="search" hidden>
+        </div>
+        </div>
+      </div>
+      </div>
+      <div id="management-transfer" class="management-transfer" hidden><span id="management-transfer-status" role="status" aria-live="polite"></span><progress id="management-progress" aria-label="Transfer progress"></progress><button id="management-cancel-transfer" type="button" data-i18n="common.cancel">Cancel</button></div>
+      <p id="file-selection-help" class="sr-only">Right-click, long-press, or press Shift+F10 for file actions. Use Ctrl/⌘-click or Shift-click to select multiple items, Ctrl/⌘+A to select all. Drag empty space to box-select or drop local files to upload.</p>
+      <div id="file-content" class="file-content file-selection-surface" data-view="details" tabindex="0" role="group" aria-label="Current folder files" aria-describedby="file-selection-help">
+        <p id="file-feedback" class="file-feedback" role="status" aria-live="polite" hidden></p>
+        <div id="details-view" class="file-table-scroll"><table class="file-table"><thead><tr><th scope="col" data-i18n="browser.col.name">Name</th><th scope="col" data-i18n="browser.col.kind">Type</th><th scope="col" data-i18n="browser.col.size">Size</th><th scope="col" data-i18n="web.col.modified">Modified · KST</th></tr></thead><tbody id="file-rows"></tbody></table></div>
+        <div id="file-grid" class="file-grid" hidden aria-label="File icon view"></div>
+        <div id="files-empty" class="empty-state" hidden><span class="file-icon directory" aria-hidden="true"></span><p id="files-empty-text" data-i18n="web.empty.folder">This folder is empty.</p></div>
+      </div>
+      <section id="terminal-drawer" class="terminal-drawer" aria-label="Web terminal" hidden>
+        <div class="terminal-header">
+          <strong id="terminal-title" data-i18n="terminal.title">Terminal</strong>
+          <span id="terminal-status" class="terminal-status" role="status" aria-live="polite"></span>
+          <button id="terminal-paste" type="button" disabled data-i18n="terminal.paste">Paste</button>
+          <button id="terminal-reconnect" type="button" data-i18n="terminal.reconnect">Reconnect</button>
+          <button id="terminal-close" type="button" data-i18n="common.close">Close</button>
+        </div>
+        <div id="terminal-paste-bar" class="terminal-paste-bar" hidden>
+          <textarea id="terminal-paste-input" rows="2" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Text to paste into terminal" placeholder="Paste text here and send (Ctrl/⌘+Enter)" data-i18n-placeholder="terminal.paste.placeholder"></textarea>
+          <div class="terminal-paste-actions">
+            <button id="terminal-paste-send" type="button" data-i18n="terminal.paste.send">Send</button>
+            <button id="terminal-paste-cancel" type="button" data-i18n="common.cancel">Cancel</button>
+          </div>
+        </div>
+        <div id="terminal-viewport" class="terminal-viewport"></div>
+      </section>
+      <footer class="file-statusbar"><span id="file-status" role="status" aria-live="polite" data-i18n="web.status.zero">0 items</span><span id="selection-status" role="status" aria-live="polite"></span></footer>
+    </section>
+    <section id="site-editor" class="settings-panel" hidden aria-labelledby="editor-title">
+      <div class="web-heading"><h2 id="editor-title" data-i18n="site.editor.title">Add SSH Server</h2><button id="cancel-site" class="secondary" type="button" data-i18n="common.close">Close</button></div>
+      <form id="site-form" class="web-form" autocomplete="off">
+        <label><span data-i18n="site.storage.label">Storage</span><select id="site-storage"><option value="server" data-i18n="site.storage.server">SSHIFT Server · Account required</option><option value="local" data-i18n="site.storage.local">Local File · No account needed</option></select></label>
+        <p id="site-storage-help" class="help" data-i18n="site.storage.help">Server storage saves this profile to your signed-in account.</p>
+        <div id="site-file-passwords" hidden>
+          <label><span data-i18n="site.file.pw">File unlock passphrase</span><input id="site-file-password" type="password" minlength="8" maxlength="1024" autocomplete="new-password"></label>
+          <label><span data-i18n="site.file.confirm">Confirm unlock passphrase</span><input id="site-file-confirm" type="password" minlength="8" maxlength="1024" autocomplete="new-password"></label>
+        </div>
+        <div class="two-columns"><label><span data-i18n="site.name">Site name</span><input name="name" maxlength="80" placeholder="My SSH Server" data-i18n-placeholder="site.name.placeholder" required></label><label><span data-i18n="site.host">SSH host</span><input name="host" maxlength="253" placeholder="Domain or IP address" data-i18n-placeholder="site.host.placeholder" required></label></div>
+        <div class="two-columns"><label><span data-i18n="site.port">SSH port</span><input name="port" type="number" min="1" max="65535" value="22" required></label><label><span data-i18n="site.username">SSH username</span><input name="username" maxlength="64" placeholder="ubuntu" required></label></div>
+        <label><span data-i18n="site.root">Remote root folder</span><input name="root" placeholder="/srv/my-files" required></label>
+        <label><span data-i18n="site.hostkey">Verified server host public key</span><textarea name="host_key" rows="2" maxlength="4096" placeholder="ssh-ed25519 AAAA…" required spellcheck="false" autocomplete="off"></textarea></label>
+        <p class="help" data-i18n="site.hostkey.help">Enter the host public key verified via your server admin or trusted console. Verify the displayed SHA256 fingerprint before connecting.</p>
+        <label><span data-i18n="site.privkey">SSH private key</span><textarea name="private_key" rows="6" maxlength="32768" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" spellcheck="false" autocomplete="off"></textarea></label>
+        <label><span data-i18n="site.passphrase">Private key passphrase (optional)</span><input name="passphrase" type="password" maxlength="1024" autocomplete="off"></label>
+        <p class="help" data-i18n="site.privkey.help">Local files encrypt settings and private keys with the unlock passphrase. Server storage encrypts private keys in a dedicated store. Leave blank when editing to keep the existing key.</p>
+        <label class="terminal-optin"><input id="site-terminal-enabled" name="terminal_enabled" type="checkbox"><span data-i18n="site.terminal">Allow web terminal (uses full OS shell permissions of this SSH account)</span></label>
+        <button type="submit" data-i18n="site.save">Save Server</button>
+      </form>
+    </section>
+
+    <section id="account-panel" class="settings-panel" hidden aria-labelledby="account-title">
+      <div class="web-heading"><h2 id="account-title" data-i18n="common.settings">Settings</h2><button id="close-account" type="button" data-i18n="common.close">Close</button></div>
+      <section class="settings-group" aria-labelledby="account-section-title">
+        <h3 id="account-section-title" data-i18n="account.section">Account</h3>
+        <form id="profile-form" class="inline-form"><label><span data-i18n="account.displayName">Display name</span><input id="display-name" maxlength="80" autocomplete="nickname"></label><button type="submit" class="primary-button" data-i18n="common.save">Save</button></form>
+        <div class="account-actions"><button id="logout" type="button" data-i18n="account.logout">Sign out</button><button id="logout-all" type="button" data-i18n="account.logoutAll">Sign out all devices</button></div>
+      </section>
+      <section class="settings-group" aria-labelledby="storage-options-title">
+        <h3 id="storage-options-title" data-i18n="account.options">Options</h3>
+        <div class="storage-filters" role="group" aria-label="Storage visibility options"><label><input id="storage-hide-system" type="checkbox" checked><span data-i18n="account.hideSystem">Hide system mounts</span></label><label><input id="storage-hide-snap" type="checkbox" checked><span data-i18n="account.hideSnap">Hide Snap mounts</span></label></div>
+      </section>
+      <section id="service-settings" class="settings-group" hidden aria-labelledby="service-settings-title">
+        <h3 id="service-settings-title" data-i18n="account.service">Server Control</h3>
+        <p class="help" data-i18n="account.service.help">Restart the SSHIFT web service. Active browsing sessions may disconnect.</p>
+        <button id="restart-service" type="button" hidden data-i18n="account.service.restart">Restart Server</button>
+        <p id="restart-status" class="help" role="status" aria-live="polite" hidden></p>
+      </section>
+      <section id="admin-panel" class="settings-group" hidden aria-labelledby="admin-title">
+        <div class="web-heading"><h3 id="admin-title" data-i18n="account.admin">Account Management</h3><button id="refresh-users" type="button" data-i18n="common.refresh">Refresh</button></div>
+        <p class="help" data-i18n="account.admin.help">Changing a role or status terminates all sessions for that account.</p>
+        <div id="users-list"></div>
+      </section>
+    </section>
+  </div>
+</div>
+</main>
+<div id="management-menu" class="management-menu" role="menu" aria-label="File management" hidden><button id="manage-upload" type="button" role="menuitem" data-i18n="manage.upload">Upload</button><button id="manage-mkdir" type="button" role="menuitem" data-i18n="manage.mkdir">New Folder</button><button id="manage-download" type="button" role="menuitem" data-i18n="manage.download">Download</button><button id="manage-edit" type="button" role="menuitem" data-i18n="manage.edit">Edit Text</button><button id="manage-move" type="button" role="menuitem" data-i18n="manage.move">Move</button><button id="manage-rename" type="button" role="menuitem" data-i18n="manage.rename">Rename</button><button id="manage-delete" type="button" role="menuitem" data-i18n="manage.delete">Delete</button><button id="manage-grant" type="button" role="menuitem" hidden data-i18n="manage.grant">Enable Edit Permission</button><button id="manage-revoke" type="button" role="menuitem" hidden data-i18n="manage.revoke">Disable Edit Permission</button></div>
+<input id="management-upload-input" type="file" hidden>
+<dialog id="management-dialog" class="management-dialog" aria-labelledby="management-title"><form id="management-form"><h2 id="management-title"></h2><p id="management-description"></p><label id="management-name-label"><span data-i18n="manage.name">Name</span><input id="management-name" autocomplete="off" spellcheck="false" maxlength="255"></label><label id="management-permission-label" hidden><span data-i18n="manage.confirmPhrase">Confirmation phrase</span><input id="management-permission" autocomplete="off" spellcheck="false" placeholder="Enable edit permission" data-i18n-placeholder="manage.confirmPlaceholder" aria-describedby="management-description"></label><div id="management-delete-preview" class="management-delete-preview"></div><label id="management-recursive-label" class="management-recursive"><input id="management-recursive" type="checkbox"><span data-i18n="manage.recursive">I agree to delete this folder and all of its contents.</span></label><div id="management-destination"><p id="management-destination-path"></p><div id="management-destination-tree" aria-label="Move destination"></div></div><p id="management-error" role="alert"></p><div class="management-dialog-actions"><button id="management-close" type="button" data-i18n="common.cancel">Cancel</button><button id="management-confirm" type="submit" data-i18n="common.confirm">Confirm</button></div></form></dialog>
+<dialog id="folder-picker" class="folder-picker" aria-labelledby="folder-picker-title">
+  <div class="folder-picker-heading"><h2 id="folder-picker-title" data-i18n="web.folderPicker.title">Select Folder</h2><button id="close-folder-picker" class="icon-button" type="button" aria-label="Close folder picker" title="Close folder picker">×</button></div>
+  <p id="folder-picker-feedback" class="file-feedback" role="status" aria-live="polite" hidden></p>
+  <div id="mobile-folder-tree" class="folder-tree" role="tree" aria-label="Storage and folders"></div>
+</dialog>
+<div id="modal" class="modal" hidden>
+  <button id="modal-backdrop" class="modal-backdrop" type="button" tabindex="-1" aria-label="Close"></button>
+  <div id="modal-dialog" class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <h2 id="modal-title"></h2>
+    <p id="modal-message"></p>
+    <div class="modal-actions"><button id="modal-cancel" type="button" data-i18n="common.cancel">Cancel</button><button id="modal-confirm" class="primary-button" type="button" data-i18n="common.confirm">Confirm</button></div>
+  </div>
+</div>
+<dialog id="management-alert" class="management-dialog management-alert" aria-labelledby="management-alert-title" aria-describedby="management-alert-message"><h2 id="management-alert-title" data-i18n="manage.alert.title">Unavailable Action</h2><p id="management-alert-message"></p><div class="management-dialog-actions"><button id="management-alert-close" type="button" data-i18n="common.confirm">Confirm</button></div></dialog>
+<dialog id="metrics-dialog" aria-labelledby="metrics-title">
+  <div class="metrics-card">
+    <div class="metrics-heading"><h2 id="metrics-title" data-i18n="metrics.title">Server Resources</h2><button id="metrics-close" class="icon-button" type="button" aria-label="Close resources" title="Close resources">×</button></div>
+    <p class="metrics-help" data-i18n="metrics.help">Host-wide CPU, memory, disk, and network metrics. Separate from folder capacity; measurement errors do not interrupt file browsing.</p>
+    <p id="metrics-status" role="status"></p>
+    <div id="metrics-grid"></div>
+    <div class="metrics-actions"><button id="metrics-refresh" type="button" data-i18n="common.refresh">Refresh</button><label class="metrics-auto"><input id="metrics-auto" type="checkbox" checked><span data-i18n="metrics.auto">Refresh every 5s</span></label></div>
+  </div>
+</dialog>
+<dialog id="text-editor" aria-labelledby="text-editor-title" aria-describedby="text-editor-path text-editor-permission">
+  <div class="text-editor-card">
+    <div class="text-editor-heading"><h2 id="text-editor-title" data-i18n="editor.title">Text Editor</h2><button id="text-editor-close" type="button" aria-label="Close text editor" data-i18n="common.close">Close</button></div>
+    <p id="text-editor-path"></p><p id="text-editor-permission"></p>
+    <textarea id="text-editor-content" aria-label="File contents" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea>
+    <p id="text-editor-error" role="alert"></p><p id="text-editor-status" role="status"></p>
+    <div class="text-editor-actions"><p id="text-editor-dirty" role="status"></p><button id="text-editor-reload" type="button" data-i18n="editor.reload">Reload</button><button id="text-editor-save" type="button" data-i18n="common.save">Save</button></div>
+  </div>
+</dialog>
+</body>
+</html>

@@ -1,0 +1,18 @@
+#text-editor { width:min(1000px,calc(100vw - 32px)); max-width:none; height:min(800px,calc(100dvh - 48px)); max-height:calc(100dvh - 32px); padding:0; border:1px solid #d8dce4; border-radius:14px; color:#172236; background:#fff; box-shadow:0 16px 70px #101d3340; }
+#text-editor::backdrop { background:#14203666; }
+.text-editor-card { display:flex; flex-direction:column; height:100%; min-height:0; padding:20px; box-sizing:border-box; gap:10px; }
+.text-editor-heading,.text-editor-actions { display:flex; gap:12px; align-items:center; justify-content:space-between; }
+.text-editor-heading h2 { margin:0; font-size:20px; }
+#text-editor-path { margin:0; overflow-wrap:anywhere; font-size:13px; color:#526079; }
+#text-editor-permission { margin:0; color:#526079; font-size:13px; }
+#text-editor-content { flex:1; min-height:120px; width:100%; box-sizing:border-box; resize:none; border:1px solid #c9d1df; border-radius:8px; padding:14px; font:14px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace; tab-size:4; color:#172236; background:#fbfcfe; white-space:pre; overflow:auto; user-select:text; -webkit-user-select:text; }
+#text-editor-content:focus { outline:2px solid #3470ee; outline-offset:1px; }
+#text-editor-content[readonly] { background:#f1f3f7; }
+#text-editor-error { color:#b42318; margin:0; white-space:pre-wrap; }
+#text-editor-status,#text-editor-dirty { font-size:13px; margin:0; min-height:18px; }
+.text-editor-actions { justify-content:flex-end; }
+.text-editor-actions #text-editor-dirty { margin-right:auto; color:#8d4c00; }
+#text-editor-save { background:#255fd9; color:white; border:1px solid #255fd9; }
+#text-editor button { padding:8px 14px; border-radius:7px; cursor:pointer; }
+#text-editor button:disabled { opacity:.5; cursor:default; }
+@media(max-width:600px) { #text-editor { width:calc(100vw - 16px); height:calc(100dvh - 24px); max-height:calc(100dvh - 16px); } .text-editor-card { padding:12px; gap:8px; } #text-editor-content { padding:10px; font-size:16px; } .text-editor-actions { flex-wrap:wrap; } .text-editor-actions #text-editor-dirty { width:100%; } }
